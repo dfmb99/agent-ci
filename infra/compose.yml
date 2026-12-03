@@ -1,0 +1,28 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: agentci
+      POSTGRES_PASSWORD: local-dev-only
+      POSTGRES_DB: agentci
+    ports:
+      - "127.0.0.1:${PG_PORT:-55432}:5432"
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "agentci"]
+      interval: 1s
+      timeout: 3s
+      retries: 45
+  objects:
+    image: rustfs/rustfs@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c
+    environment:
+      RUSTFS_ACCESS_KEY: agentci-dev
+      RUSTFS_SECRET_KEY: local-storage-only
+    ports:
+      - "127.0.0.1:${S3_PORT:-59000}:9000"
+    volumes:
+      - objects:/data
+volumes:
+  postgres:
+  objects:

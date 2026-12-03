@@ -1,0 +1,154 @@
+AgentCI demo · 2026-12-03T09:55:32.973Z
+
+$ pnpm cli submit demo cecf4313c7d43057dcbb79cb978caf46e2f468f7 .agentci/workflow.yml --wait
+{
+  "state": "FAILED",
+  "revision": "cecf4313c7d43057dcbb79cb978caf46e2f468f7",
+  "required_checks_passed": false,
+  "cli_exit": 1,
+  "run_id": "b8a94343-0cc6-4187-8910-1a6e2b85a08a",
+  "workflow_digest": "cc65e1341c4c4c1ae67cc3d9d80f810676a9670c081407da63ce7e0b7d534807",
+  "jobs": [
+    {
+      "name": "build",
+      "state": "SUCCEEDED",
+      "image_digest": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+      "attempts": [
+        {
+          "number": 1,
+          "started_at": "2026-12-03T09:55:34.371536+00:00",
+          "completed_at": "2026-12-03T09:55:35.410098+00:00",
+          "exit_code": 0
+        }
+      ],
+      "artifacts": [
+        {
+          "name": "dist",
+          "bytes": 2560,
+          "digest": "f876e24c41d49f7f31cd8d2a335e20b7fa64cca484a7d026ed8399285025f2dd"
+        }
+      ]
+    },
+    {
+      "name": "integration",
+      "state": "SUCCEEDED",
+      "image_digest": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+      "attempts": [
+        {
+          "number": 1,
+          "started_at": "2026-12-03T09:55:35.480666+00:00",
+          "completed_at": "2026-12-03T09:55:38.602722+00:00",
+          "exit_code": 0
+        }
+      ],
+      "artifacts": []
+    },
+    {
+      "name": "unit",
+      "state": "FAILED",
+      "image_digest": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+      "attempts": [
+        {
+          "number": 1,
+          "started_at": "2026-12-03T09:55:35.44308+00:00",
+          "completed_at": "2026-12-03T09:55:38.719353+00:00",
+          "exit_code": 1,
+          "report": {
+            "tests": 1,
+            "failed": 1,
+            "failures": [
+              {
+                "name": "arithmetic.addition",
+                "detail": "Expected 2 + 3 to equal 5"
+              }
+            ]
+          }
+        }
+      ],
+      "artifacts": []
+    }
+  ],
+  "child_attempt_overlap_ms": 3122
+}
+
+$ pnpm cli submit demo 4c1bac0c24e4c2d4f132bb32cbd797768571a2a3 .agentci/workflow.yml --wait
+{
+  "state": "SUCCEEDED",
+  "revision": "4c1bac0c24e4c2d4f132bb32cbd797768571a2a3",
+  "required_checks_passed": true,
+  "cli_exit": 0,
+  "run_id": "438038db-9fbc-4e0a-af84-e511e0782745",
+  "workflow_digest": "cc65e1341c4c4c1ae67cc3d9d80f810676a9670c081407da63ce7e0b7d534807",
+  "jobs": [
+    {
+      "name": "build",
+      "state": "SUCCEEDED",
+      "image_digest": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+      "attempts": [
+        {
+          "number": 1,
+          "started_at": "2026-12-03T09:55:39.153587+00:00",
+          "completed_at": "2026-12-03T09:55:40.133231+00:00",
+          "exit_code": 0
+        }
+      ],
+      "artifacts": [
+        {
+          "name": "dist",
+          "bytes": 2560,
+          "digest": "294fdf08deb5a8656ffacc125cdcbbb938a85f0092ba552b620647b3a4397f2b"
+        }
+      ]
+    },
+    {
+      "name": "integration",
+      "state": "SUCCEEDED",
+      "image_digest": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+      "attempts": [
+        {
+          "number": 1,
+          "started_at": "2026-12-03T09:55:40.20072+00:00",
+          "completed_at": "2026-12-03T09:55:43.277685+00:00",
+          "exit_code": 0
+        }
+      ],
+      "artifacts": []
+    },
+    {
+      "name": "unit",
+      "state": "SUCCEEDED",
+      "image_digest": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+      "attempts": [
+        {
+          "number": 1,
+          "started_at": "2026-12-03T09:55:40.161296+00:00",
+          "completed_at": "2026-12-03T09:55:43.452151+00:00",
+          "exit_code": 0,
+          "report": {
+            "tests": 1,
+            "failed": 0,
+            "failures": []
+          }
+        }
+      ],
+      "artifacts": []
+    }
+  ],
+  "child_attempt_overlap_ms": 3077
+}
+
+Automated worker recovery and MCP playback
+$ pnpm exec vitest run tests/e2e/agent.test.ts tests/e2e/reliability.test.ts --reporter=verbose --maxWorkers=1
+
+ RUN  v5.1.2 [repository root]
+
+ ✓ tests/e2e/reliability.test.ts > real worker crash, scheduler restart, container recovery, active cancellation and timeout 14684ms
+stderr | tests/e2e/agent.test.ts > MCP consumes structured JUnit failure and submits corrected commit; signed webhook triggers one run
+AgentCI idle PostgreSQL connection lost 57P01
+
+ ✓ tests/e2e/agent.test.ts > MCP consumes structured JUnit failure and submits corrected commit; signed webhook triggers one run 5803ms
+
+ Test Files  2 passed (2)
+      Tests  2 passed (2)
+   Start at  10:00:33
+   Duration  21.57s (tests 96%, import 4%)

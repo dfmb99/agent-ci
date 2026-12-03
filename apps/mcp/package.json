@@ -1,0 +1,5 @@
+{
+  "name": "@agentci/mcp",
+  "private": true,
+  "type": "module"
+}

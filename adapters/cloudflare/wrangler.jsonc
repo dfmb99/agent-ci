@@ -1,0 +1,59 @@
+{
+  "name": "agentci-local-adapter",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "dev": {
+    "ip": "127.0.0.1",
+    "port": 8790,
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["RunCoordinator", "FixtureContainer"],
+    },
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "RUNS",
+        "class_name": "RunCoordinator",
+      },
+      {
+        "name": "EXECUTORS",
+        "class_name": "FixtureContainer",
+      },
+    ],
+  },
+  "containers": [
+    {
+      "class_name": "FixtureContainer",
+      "image": "./Dockerfile",
+      "instance_type": "lite",
+      "max_instances": 4,
+    },
+  ],
+  "queues": {
+    "producers": [
+      {
+        "binding": "DISPATCH",
+        "queue": "agentci-local-dispatch",
+      },
+    ],
+    "consumers": [
+      {
+        "queue": "agentci-local-dispatch",
+        "max_batch_size": 4,
+        "max_batch_timeout": 1,
+        "max_retries": 3,
+      },
+    ],
+  },
+  "r2_buckets": [
+    {
+      "binding": "OUTPUTS",
+      "bucket_name": "agentci-local-fixture-output",
+    },
+  ],
+}

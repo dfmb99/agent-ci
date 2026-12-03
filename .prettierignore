@@ -1,0 +1,8 @@
+dist/
+.local/
+benchmark-results/
+pnpm-lock.yaml
+REQUIREMENTS.md
+LICENSE
+**/.wrangler/
+docs/results/

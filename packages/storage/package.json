@@ -1,0 +1,5 @@
+{
+  "name": "@agentci/storage",
+  "private": true,
+  "type": "module"
+}

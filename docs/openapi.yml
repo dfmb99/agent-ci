@@ -1,0 +1,394 @@
+openapi: 3.1.0
+info:
+  title: AgentCI HTTP API
+  version: 0.1.0
+  description: |
+    Trusted loopback API. Run and attempt states are uppercase. Responses include X-Request-Id.
+    Idempotency conflicts and stale leases return 409. Admission quota exhaustion returns 429.
+servers:
+  - url: http://127.0.0.1:8787
+paths:
+  /v1/runs:
+    post:
+      summary: Submit a full commit SHA
+      security:
+        - userBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Submission" }
+      responses:
+        "202":
+          description: Success
+        default: { $ref: "#/components/responses/Error" }
+  /v1/runs/{id}:
+    get:
+      summary: Read run state and progress
+      security:
+        - userBearer: []
+      parameters:
+        - {
+            name: id,
+            in: path,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+      responses:
+        "200":
+          description: Success
+        default: { $ref: "#/components/responses/Error" }
+  /v1/runs/{id}/jobs:
+    get:
+      summary: List jobs, attempts and artifact references
+      security:
+        - userBearer: []
+      parameters:
+        - {
+            name: id,
+            in: path,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+      responses:
+        "200":
+          description: Success
+        default: { $ref: "#/components/responses/Error" }
+  /v1/runs/{id}/result:
+    get:
+      summary: Read a coherent structured verification result
+      security:
+        - userBearer: []
+      parameters:
+        - {
+            name: id,
+            in: path,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+      responses:
+        "200":
+          description: Success
+        default: { $ref: "#/components/responses/Error" }
+  /v1/runs/{id}/cancel:
+    post:
+      summary: Record idempotent cancellation intent
+      security:
+        - userBearer: []
+      parameters:
+        - {
+            name: id,
+            in: path,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+      responses:
+        "200":
+          description: Success
+        default: { $ref: "#/components/responses/Error" }
+  /v1/jobs/{id}/logs:
+    get:
+      summary: Read a page of attempt logs
+      security:
+        - userBearer: []
+      parameters:
+        - {
+            name: id,
+            in: path,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+        - {
+            name: offset,
+            in: query,
+            required: false,
+            schema: { type: integer },
+          }
+        - { name: limit, in: query, required: false, schema: { type: integer } }
+        - {
+            name: attempt,
+            in: query,
+            required: false,
+            schema: { type: integer },
+          }
+      responses:
+        "200":
+          description: Success
+        default: { $ref: "#/components/responses/Error" }
+  /v1/artifacts/{id}:
+    get:
+      summary: Download a checked tar archive
+      security:
+        - userBearer: []
+      parameters:
+        - {
+            name: id,
+            in: path,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+      responses:
+        "200":
+          description: Success
+          headers:
+            X-Content-SHA256: { schema: { type: string } }
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/workers/register:
+    post:
+      summary: Register an authenticated worker
+      security:
+        - workerBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Registration" }
+      responses:
+        "200":
+          description: Success
+        default: { $ref: "#/components/responses/Error" }
+  /v1/workers/claim:
+    post:
+      summary: Atomically claim an eligible job
+      security:
+        - workerBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WorkerIdentity" }
+      responses:
+        "200":
+          description: Success
+        default: { $ref: "#/components/responses/Error" }
+  /v1/workers/drain:
+    post:
+      summary: Disable new claims for the worker
+      security:
+        - workerBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WorkerIdentity" }
+      responses:
+        "200":
+          description: Success
+        default: { $ref: "#/components/responses/Error" }
+  /v1/attempts/{id}/heartbeat:
+    post:
+      summary: Renew current lease or return cancellation intent
+      security:
+        - workerBearer: []
+      parameters:
+        - {
+            name: id,
+            in: path,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AttemptIdentity" }
+      responses:
+        "200":
+          description: Success
+        default: { $ref: "#/components/responses/Error" }
+  /v1/attempts/{id}/complete:
+    post:
+      summary: Fence and accept a bounded attempt result
+      security:
+        - workerBearer: []
+      parameters:
+        - {
+            name: id,
+            in: path,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Completion" }
+      responses:
+        "200":
+          description: Success
+        default: { $ref: "#/components/responses/Error" }
+  /v1/attempts/{id}/inputs/{artifact}:
+    post:
+      summary: Read a declared dependency artifact
+      security:
+        - workerBearer: []
+      parameters:
+        - {
+            name: id,
+            in: path,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+        - {
+            name: artifact,
+            in: path,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AttemptIdentity" }
+      responses:
+        "200":
+          description: Success
+        default: { $ref: "#/components/responses/Error" }
+  /v1/attempts/{id}/cache/{key}:
+    post:
+      summary: Look up an exact dependency cache key
+      security:
+        - workerBearer: []
+      parameters:
+        - {
+            name: id,
+            in: path,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+        - { name: key, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AttemptIdentity" }
+      responses:
+        "200":
+          description: Success
+        default: { $ref: "#/components/responses/Error" }
+  /v1/webhooks/github:
+    post:
+      summary: Ingest a signed push to a trusted ref
+      parameters:
+        - {
+            name: x-hub-signature-256,
+            in: header,
+            required: true,
+            schema: { type: string },
+          }
+        - {
+            name: x-github-delivery,
+            in: header,
+            required: true,
+            schema: { type: string },
+          }
+        - {
+            name: x-github-event,
+            in: header,
+            required: true,
+            schema: { type: string },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GitHubPush" }
+      responses:
+        "202":
+          description: Success
+        "204": { description: Ignored signed event }
+        default: { $ref: "#/components/responses/Error" }
+  /healthz:
+    get:
+      summary: Check API liveness
+      responses:
+        "200":
+          description: Success
+        default: { $ref: "#/components/responses/Error" }
+  /readyz:
+    get:
+      summary: Check database and object-store readiness
+      responses:
+        "200":
+          description: Success
+        default: { $ref: "#/components/responses/Error" }
+  /metrics:
+    get:
+      summary: Scrape Prometheus exposition
+      responses:
+        "200":
+          description: Success
+        default: { $ref: "#/components/responses/Error" }
+components:
+  responses:
+    Error:
+      description: Typed request or infrastructure failure
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [code, request_id]
+            properties:
+              code: { type: string }
+              message: { type: string }
+              request_id: { type: string }
+  securitySchemes:
+    userBearer: { type: http, scheme: bearer }
+    workerBearer: { type: http, scheme: bearer }
+  schemas:
+    Submission:
+      type: object
+      required: [repository, commit_sha, workflow_path]
+      additionalProperties: false
+      properties:
+        repository: { type: string, maxLength: 63 }
+        commit_sha: { type: string, pattern: "^(?:[a-f0-9]{40}|[a-f0-9]{64})$" }
+        workflow_path: { type: string, maxLength: 240 }
+        idempotency_key: { type: string, minLength: 1, maxLength: 128 }
+    Registration:
+      type: object
+      required: [slots, cpu, memoryMiB]
+      properties:
+        slots: { type: integer, minimum: 1, maximum: 32 }
+        cpu: { type: number, minimum: 0.1, maximum: 2 }
+        memoryMiB: { type: integer, minimum: 64, maximum: 2048 }
+    WorkerIdentity:
+      type: object
+      required: [workerId, workerToken]
+      properties:
+        workerId: { type: string, format: uuid }
+        workerToken: { type: string, pattern: "^[a-f0-9]{64}$" }
+    AttemptIdentity:
+      allOf:
+        - { $ref: "#/components/schemas/WorkerIdentity" }
+        - type: object
+          required: [leaseToken]
+          properties:
+            leaseToken: { type: string, pattern: "^[a-f0-9]{64}$" }
+    Completion:
+      type: object
+      required: [identity, outcome, logs]
+      properties:
+        identity: { $ref: "#/components/schemas/AttemptIdentity" }
+        outcome:
+          type: object
+          required: [state]
+          properties:
+            state: { type: string, enum: [SUCCEEDED, FAILED, ERROR, CANCELLED] }
+            exitCode: { type: integer, minimum: 0, maximum: 255 }
+            failure: { type: string }
+        logs: { type: array, maxItems: 1024, items: { type: object } }
+        report: { type: object }
+        artifacts: { type: array, maxItems: 8, items: { type: object } }
+        cache: { type: object }
+    GitHubPush:
+      type: object
+      required: [after, ref, repository]
+      properties:
+        after: { type: string }
+        ref: { type: string }
+        repository: { type: object }
+        deleted: { type: boolean }

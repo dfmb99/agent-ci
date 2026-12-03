@@ -1,0 +1,5 @@
+{
+  "name": "@agentci/telemetry",
+  "private": true,
+  "type": "module"
+}

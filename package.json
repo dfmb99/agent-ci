@@ -1,0 +1,52 @@
+{
+  "name": "agentci",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration --maxWorkers=1",
+    "test:e2e": "vitest run tests/e2e --maxWorkers=1",
+    "api": "node --env-file-if-exists=.env dist/apps/api/main.js",
+    "scheduler": "node --env-file-if-exists=.env dist/apps/scheduler/main.js",
+    "worker": "node --env-file-if-exists=.env dist/apps/worker/main.js",
+    "cli": "node --env-file-if-exists=.env dist/apps/cli/main.js",
+    "mcp": "node --env-file-if-exists=.env dist/apps/mcp/main.js",
+    "benchmark": "node --env-file-if-exists=.env dist/benchmarks/run.js",
+    "example:setup": "node dist/examples/setup.js",
+    "local:up": "node dist/infra/local.js",
+    "local:down": "docker compose -p agentci-local -f infra/compose.yml down",
+    "cloudflare:local": "node dist/infra/cloudflare-local.js"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "3.1183.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@opentelemetry/api": "1.10.0",
+    "@opentelemetry/sdk-trace": "3.1.2",
+    "@prometheus-io/client": "0.16.1",
+    "fastify": "5.12.8",
+    "pg": "8.23.1",
+    "saxes": "6.0.0",
+    "tar-stream": "3.3.0",
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "@types/pg": "8.23.1",
+    "@types/tar-stream": "3.1.5",
+    "eslint": "10.16.0",
+    "prettier": "3.10.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vitest": "5.1.2"
+  }
+}

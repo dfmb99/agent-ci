@@ -1,0 +1,5 @@
+{
+  "name": "@agentci/contracts",
+  "private": true,
+  "type": "module"
+}

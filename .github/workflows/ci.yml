@@ -1,0 +1,21 @@
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build && pnpm typecheck && pnpm --filter @agentci/cloudflare typecheck && pnpm lint && pnpm format:check && pnpm test
+      - run: docker compose -f infra/compose.yml up -d --wait
+      - run: docker pull node:22-bookworm-slim
+      - run: pnpm test:integration && pnpm test:e2e
+      - if: always()
+        run: docker compose -f infra/compose.yml down -v

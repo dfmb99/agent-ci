@@ -1,0 +1,29 @@
+version: 1
+name: example
+jobs:
+  build:
+    image: node:22
+    commands:
+      - node --check example.cjs
+      - mkdir dist
+      - cp example.cjs dist/add.cjs
+    artifacts:
+      - { name: dist, path: dist }
+  unit:
+    needs: [build]
+    image: node:22
+    inputs:
+      - { job: build, artifact: dist, destination: verified }
+    commands:
+      - sleep 2
+      - node checks.mjs
+    reports:
+      junit: unit.xml
+  integration:
+    needs: [build]
+    image: node:22
+    inputs:
+      - { job: build, artifact: dist, destination: verified }
+    commands:
+      - sleep 2
+      - node -e "require('node:assert').equal(require('./verified/add.cjs')(10, -5), 5)"

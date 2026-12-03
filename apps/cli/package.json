@@ -1,0 +1,5 @@
+{
+  "name": "@agentci/cli",
+  "private": true,
+  "type": "module"
+}
